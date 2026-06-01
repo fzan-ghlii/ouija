@@ -1,0 +1,17 @@
+{
+  "name": "Ouija AI Simulation",
+  "short_name": "Ouija AI",
+  "description": "Simulasi papan Ouija mistis bertenaga AI.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#00ffff",
+  "icons": [
+    {
+      "src": "/logou.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

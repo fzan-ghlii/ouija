@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Spirit Board AI - Simulation</title>
+    
+    <link rel="icon" type="image/png" href="/logou.png">
+    <link rel="apple-touch-icon" href="/logou.png">
+    
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#00ffff">
+    <style>
+        body {
+            background-color: #050505;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            color: #e0e0e0;
+        }
+
+        h2 {
+            margin-top: 25px;
+            margin-bottom: 5px;
+            font-size: 26px;
+            letter-spacing: 3px;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+        }
+
+        #board-container {
+            position: relative;
+            width: 95vw;
+            max-width: 650px;
+            aspect-ratio: 6 / 5;
+            background: radial-gradient(circle, #222 0%, #000 85%);
+            border-radius: 50%;
+            border: 6px solid #2a2a2a;
+            margin-top: 15px;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.8), inset 0 0 30px rgba(255, 255, 255, 0.05);
+            touch-action: none; 
+        }
+
+        .letter {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            text-align: center;
+            line-height: 30px;
+            font-weight: bold;
+            font-size: 18px;
+            color: #777;
+            user-select: none;
+            transition: all 0.3s ease;
+        }
+
+        .letter:hover {
+            color: #fff;
+            text-shadow: 0 0 10px #fff;
+            transform: scale(1.2);
+        }
+
+        /* PERBAIKAN: Efek Glow dan Z-index agar muncul di atas planchette */
+        .letter.glowing {
+            color: #fff !important; 
+            text-shadow: 
+                0 0 10px #fff,
+                0 0 20px #00ffff,
+                0 0 30px #00ffff,
+                0 0 40px #00ffff;
+            transform: scale(1.5); 
+            transition: all 0.3s ease;
+            z-index: 110; /* Muncul di atas planchette */
+        }
+
+        #planchette {
+            position: absolute;
+            width: 110px;
+            height: 60px;
+            background: linear-gradient(135deg, #e0e0e0, #a0a0a0);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            top: 50%;
+            left: 50%;
+            /* PERBAIKAN: Memusatkan planchette */
+            transform: translate(-50%, -50%);
+            cursor: grab;
+            /* PERBAIKAN: Z-index planchette di bawah huruf glowing */
+            z-index: 100;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5), inset 0 0 10px rgba(255,255,255,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid #555;
+            transition: left 0.8s ease-in-out, top 0.8s ease-in-out, transform 0.1s;
+        }
+
+        #planchette:active {
+            cursor: grabbing;
+            background: linear-gradient(135deg, #fff, #c0c0c0);
+            transform: translate(-50%, -50%) scale(0.95);
+            box-shadow: 0 5px 10px rgba(0,0,0,0.5);
+        }
+
+        .finger-hole {
+            width: 14px;
+            height: 14px;
+            background-color: #111;
+            border-radius: 50%;
+            margin: 4px;
+            box-shadow: inset 0 0 5px #000;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 25px;
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .input-group {
+            display: flex;
+            width: 100%;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex-grow: 1;
+            padding: 15px;
+            background: rgba(15, 15, 15, 0.8);
+            border: 1px solid #444;
+            color: #0f0;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 16px;
+            border-radius: 8px;
+            outline: none;
+            box-shadow: inset 0 0 10px #000;
+        }
+        
+        input[type="text"]:focus {
+            border-color: #777;
+            background: rgba(25, 25, 25, 0.9);
+        }
+
+        button {
+            padding: 15px 25px;
+            background: #222;
+            color: #ccc;
+            border: 1px solid #555;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: 16px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: #444;
+            color: white;
+            box-shadow: 0 0 15px rgba(255,255,255,0.2);
+        }
+
+        #response-area {
+            margin-top: 5px;
+            min-height: 50px;
+            color: #aaa;
+            font-style: italic;
+            font-size: 16px;
+            white-space: pre-wrap;
+            text-align: center;
+            padding: 0 20px;
+            max-width: 800px;
+            text-shadow: 0 0 5px rgba(255,255,255,0.2);
+        }
+        
+        .loading {
+            color: #0f0;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; text-shadow: 0 0 5px #0f0; }
+            50% { opacity: 0.4; text-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <h2>SIMULASI OUIJA</h2>
+    <div id="response-area">Tanyakan sesuatu pada alam roh dan tekan "PANGGIL"...</div>
+
+    <div id="board-container">
+        <div id="planchette">
+            <div class="finger-hole"></div>
+            <div class="finger-hole"></div>
+            <div class="finger-hole"></div>
+        </div>
+    </div>
+
+    <div id="controls">
+        <div class="input-group">
+            <input type="text" id="user-input" placeholder="Tulis pertanyaan Anda di sini..." autocomplete="off">
+            <button onclick="askSpirits()" id="ask-btn">PANGGIL</button>
+        </div>
+        <p style="font-size: 12px; color: #555; margin: 0;">(Sentuh dan geser penunjuk di atas papan sambil menunggu)</p>
+    </div>
+
+    <script>
+        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("");
+        const board = document.getElementById('board-container');
+
+        function drawBoard() {
+            document.querySelectorAll('.letter').forEach(el => el.remove());
+            const containerWidth = board.clientWidth;
+            const containerHeight = board.clientHeight;
+            const centerX = containerWidth / 2;
+            const centerY = containerHeight / 2;
+            const radius = Math.min(containerWidth, containerHeight) * 0.40;
+
+            letters.forEach((char, index) => {
+                let el = document.createElement('div');
+                el.className = 'letter';
+                el.textContent = char;
+                let angle = index < 26 ? (Math.PI / 26) * index + Math.PI : (Math.PI / 10) * (index - 26) + (Math.PI / 10); 
+                el.style.left = (centerX + radius * Math.cos(angle) - 15) + 'px';
+                el.style.top = (centerY + radius * Math.sin(angle) - 15) + 'px';
+                board.appendChild(el);
+            });
+
+            function createSpecial(text, angleOffset, rMultiplier) {
+                let el = document.createElement('div');
+                el.className = 'letter';
+                el.textContent = text;
+                let angle = angleOffset * (Math.PI/180);
+                let r = radius * rMultiplier;
+                el.style.left = (centerX + r * Math.cos(angle) - 20) + 'px';
+                el.style.top = (centerY + r * Math.sin(angle) - 15) + 'px';
+                el.style.color = "#ddd";
+                el.style.fontSize = "22px";
+                board.appendChild(el);
+            }
+            createSpecial("YES", 90, 0.65);
+            createSpecial("NO", 270, 0.65);
+        }
+
+        window.addEventListener('resize', drawBoard);
+        drawBoard();
+
+        const planchette = document.getElementById('planchette');
+        let isDragging = false, offsetX, offsetY;
+
+        const startDrag = (e) => {
+            isDragging = true;
+            let clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+            let clientY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
+            offsetX = clientX - planchette.getBoundingClientRect().left;
+            offsetY = clientY - planchette.getBoundingClientRect().top;
+        };
+
+        const moveDrag = (e) => {
+            if (!isDragging) return;
+            if (e.type.includes('touch')) e.preventDefault(); 
+            let clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+            let clientY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
+            const boardRect = board.getBoundingClientRect();
+            planchette.style.left = (clientX - boardRect.left - offsetX) + 'px';
+            planchette.style.top = (clientY - boardRect.top - offsetY) + 'px';
+        };
+
+        const stopDrag = () => { isDragging = false; };
+
+        planchette.addEventListener('mousedown', startDrag);
+        window.addEventListener('mousemove', moveDrag);
+        window.addEventListener('mouseup', stopDrag);
+        planchette.addEventListener('touchstart', startDrag);
+        window.addEventListener('touchmove', moveDrag, { passive: false });
+        window.addEventListener('touchend', stopDrag);
+
+
+        // Fungsi untuk menggerakkan planchette mengeja jawaban
+        async function animatePlanchette(text) {
+            const planchette = document.getElementById('planchette');
+            const responseArea = document.getElementById('response-area');
+            
+            const cleanText = text.toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const letterElements = Array.from(document.querySelectorAll('.letter'));
+            
+            planchette.style.transition = 'left 0.8s ease-in-out, top 0.8s ease-in-out';
+
+            letterElements.forEach(el => el.classList.remove('glowing'));
+
+            for (let i = 0; i < cleanText.length; i++) {
+                const char = cleanText[i];
+                const targetEl = letterElements.find(el => el.textContent === char);
+                
+                if (targetEl) {
+                    const targetCenterX = targetEl.offsetLeft + (targetEl.offsetWidth / 2);
+                    const targetCenterY = targetEl.offsetTop + (targetEl.offsetHeight / 2);
+                    
+                    planchette.style.left = targetCenterX + 'px';
+                    planchette.style.top = targetCenterY + 'px';
+                    
+                    await new Promise(r => setTimeout(r, 600));
+
+                    targetEl.classList.add('glowing');
+                    
+                    await new Promise(r => setTimeout(r, 800));
+
+                    targetEl.classList.remove('glowing');
+                }
+            }
+            
+            responseArea.style.opacity = "1";
+            
+            await new Promise(r => setTimeout(r, 1000));
+            planchette.style.left = '50%';
+            planchette.style.top = '50%';
+            
+            setTimeout(() => { 
+                planchette.style.transition = ''; 
+            }, 800);
+        }
+
+        async function askSpirits() {
+            const inputElement = document.getElementById('user-input');
+            const input = inputElement.value;
+            const responseArea = document.getElementById('response-area');
+            const btn = document.getElementById('ask-btn');
+
+            if(!input.trim()) return;
+
+            responseArea.innerHTML = "<span class='loading'>Roh sedang memikirkan jawaban...</span>";
+            responseArea.style.opacity = "1";
+            inputElement.value = ""; 
+            btn.disabled = true;
+            btn.style.opacity = "0.5";
+
+            try {
+                // PERBAIKAN: Gunakan path relatif "/ask" agar bekerja di Vercel maupun Local
+                const response = await fetch("/ask", {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: input })
+                });
+
+                const data = await response.json();
+                
+                if(data.answer) {
+                    responseArea.innerHTML = `"${data.answer.trim()}"`;
+                    responseArea.style.opacity = "0"; 
+                    responseArea.style.transition = "opacity 0.5s ease";
+
+                    await animatePlanchette(data.answer); 
+                    
+                } else if(data.error) {
+                    responseArea.innerHTML = `<span style='color:#ff5555'>Error Server: ${data.error}</span>`;
+                    responseArea.style.opacity = "1";
+                }
+
+            } catch (error) {
+                responseArea.innerHTML = `<span style='color:#ff5555'>Koneksi gagal. Pastikan server merespons!</span>`;
+                responseArea.style.opacity = "1";
+            } finally {
+                btn.disabled = false;
+                btn.style.opacity = "1";
+            }
+        }
+
+        document.getElementById("user-input").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                askSpirits();
+            }
+        });
+    </script>
+</body>
+</html>
